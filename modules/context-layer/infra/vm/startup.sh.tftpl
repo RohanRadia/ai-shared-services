@@ -1,0 +1,233 @@
+#!/bin/bash
+# Runs on every boot of the always-on worker VM (Option C, ADR-0005).
+# Rendered by Terraform's templatefile(): this file must not contain the
+# two-character sequences dollar-brace or percent-brace, which Terraform would
+# interpret. Use $VAR and $(cmd) only.
+#
+# - Mounts the persistent WhatsApp session disk at /var/lib/context-bridge. It
+#   NEVER formats a disk that has any filesystem or partition signature.
+# - Creates the one service user, context-worker (fixed uid, not DynamicUser),
+#   and installs the context-worker unit and the release updater from files in
+#   infra/vm (see docs/RUNBOOK.md).
+# - Enables unattended security upgrades and the Ops Agent in metrics-only mode.
+# - Fetches NO secrets and writes NO credential anywhere. The unit reads what
+#   it needs from Secret Manager into memory when it starts. There is no
+#   environment file. The binary arrives through context-update (SHA-256
+#   verified), not from this script and not over SSH.
+set -euo pipefail
+exec > >(tee -a /var/log/context-startup.log) 2>&1
+echo "startup $(date -Is)"
+
+WORKER_UID=65532
+WORKER_USER=context-worker
+MNT=/var/lib/context-bridge
+OLD_MNT=/var/lib/context-layer
+SESSION="$MNT/whatsapp"
+DISK=/dev/disk/by-id/google-context-bridge-session
+
+# ---- retire earlier layouts -------------------------------------------------
+# The first Option C commit had an environment file and a bucket-based updater;
+# the second had two units (context-whatsapp, context-sync). Neither exists now.
+# context-worker.service is rewritten below, so it is not removed here.
+for u in context-whatsapp context-sync; do
+  systemctl disable --now "$u.service" 2>/dev/null || true
+  rm -f "/etc/systemd/system/$u.service"
+done
+rm -f /usr/local/sbin/context-worker-update /usr/local/bin/context
+rm -rf /etc/context-worker
+
+# ---- service user -----------------------------------------------------------
+# Earlier boots created uid 65532 as "context" or "context-whatsapp": keep the
+# uid (the session files are owned by it) and give it the stable name.
+if getent passwd "$WORKER_UID" >/dev/null && ! getent passwd "$WORKER_USER" >/dev/null; then
+  old=$(getent passwd "$WORKER_UID" | cut -d: -f1)
+  usermod -l "$WORKER_USER" "$old"
+  oldg=$(getent group "$WORKER_UID" | cut -d: -f1 || true)
+  if [[ -n "$oldg" ]]; then groupmod -n "$WORKER_USER" "$oldg"; fi
+fi
+getent group "$WORKER_UID" >/dev/null || groupadd --system --gid "$WORKER_UID" "$WORKER_USER"
+getent passwd "$WORKER_UID" >/dev/null || \
+  useradd --system --uid "$WORKER_UID" --gid "$WORKER_UID" --no-create-home \
+    --home-dir /nonexistent --shell /usr/sbin/nologin "$WORKER_USER"
+# The split's second user is not used by default.
+if getent passwd context-sync >/dev/null; then userdel context-sync 2>/dev/null || true; fi
+
+# ---- session disk ----------------------------------------------------------
+# The WhatsApp session must live on the persistent disk, never on the boot
+# disk (AGENTS.md invariant 6). A missing disk is fatal, not a fallback.
+if [[ ! -b "$DISK" ]]; then
+  echo "session disk $DISK is missing; refusing to start without it" >&2
+  exit 1
+fi
+# An earlier boot mounted the disk at /var/lib/context-layer. Move the fstab
+# line to the new path; the filesystem and its files are not touched.
+if grep -q " $OLD_MNT " /etc/fstab; then
+  if mountpoint -q "$OLD_MNT"; then umount "$OLD_MNT"; fi
+  sed -i "s# $OLD_MNT # $MNT #" /etc/fstab
+  systemctl daemon-reload
+fi
+mkdir -p "$MNT"
+# blkid -p probes the device directly (no cache). Exit 0: a signature exists,
+# so the disk is NEVER formatted. Exit 2: nothing found, a brand-new disk.
+# Any other exit code means the probe itself failed, so abort.
+rc=0
+blkid -p "$DISK" >/dev/null 2>&1 || rc=$?
+case "$rc" in
+  0) echo "session disk already has a filesystem; not formatting" ;;
+  2) echo "session disk is blank; creating ext4 (first boot only)"
+     mkfs.ext4 -m 0 -E lazy_itable_init=0,lazy_journal_init=0,discard "$DISK" ;;
+  *) echo "blkid failed with exit code $rc; refusing to touch the session disk" >&2
+     exit 1 ;;
+esac
+if ! grep -q " $MNT " /etc/fstab; then
+  echo "$DISK $MNT ext4 discard,defaults,nofail 0 2" >> /etc/fstab
+fi
+mountpoint -q "$MNT" || mount "$MNT"
+if ! mountpoint -q "$MNT"; then
+  echo "session disk is not mounted at $MNT; refusing to continue" >&2
+  exit 1
+fi
+# The whole mount belongs to context-worker (context-worker:context-worker,
+# mode 0700) and nobody else can enter it.
+chown "$WORKER_UID:$WORKER_UID" "$MNT"
+chmod 0700 "$MNT"
+install -d -m 0700 -o "$WORKER_UID" -g "$WORKER_UID" "$SESSION"
+chown -R "$WORKER_UID:$WORKER_UID" "$SESSION"
+
+# ---- release directory and updater ------------------------------------------
+install -d -m 0755 -o root -g root /opt/context
+cat > /usr/local/sbin/context-update << 'EOF_CONTEXT_UPDATE'
+${update_script}
+EOF_CONTEXT_UPDATE
+chmod 0755 /usr/local/sbin/context-update
+
+# ---- systemd units ----------------------------------------------------------
+cat > /etc/systemd/system/context-worker.service << 'EOF_UNIT_WORKER'
+${unit_worker}
+EOF_UNIT_WORKER
+cat > /etc/systemd/system/context-update.service << 'EOF_UNIT_UPDATE'
+${unit_update_service}
+EOF_UNIT_UPDATE
+cat > /etc/systemd/system/context-update.timer << 'EOF_UNIT_TIMER'
+${unit_update_timer}
+EOF_UNIT_TIMER
+chmod 0644 /etc/systemd/system/context-*.service /etc/systemd/system/context-update.timer
+
+systemctl daemon-reload
+systemctl enable context-worker.service context-update.timer
+
+# ---- unattended security upgrades -------------------------------------------
+# Non-fatal: the egress policy only reaches Debian mirrors through
+# egress_os_update_cidrs (docs/RUNBOOK.md). A failure is loud in the log, and
+# the workers still start.
+export DEBIAN_FRONTEND=noninteractive
+if ! dpkg -s unattended-upgrades >/dev/null 2>&1; then
+  if ! (apt-get update -qq && apt-get install -y -qq unattended-upgrades); then
+    echo "WARNING: unattended-upgrades is not installed (are Debian mirrors reachable?)" >&2
+  fi
+fi
+cat > /etc/apt/apt.conf.d/20auto-upgrades << 'EOF_APT_AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF_APT_AUTO
+cat > /etc/apt/apt.conf.d/52context-unattended-upgrades << 'EOF_APT_UU'
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Debian,codename=bookworm-security,label=Debian-Security";
+};
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+EOF_APT_UU
+if command -v unattended-upgrade >/dev/null 2>&1; then
+  timeout 120 unattended-upgrade --dry-run -d 2>&1 | grep -i "allowed origins" || \
+    echo "WARNING: could not confirm unattended-upgrades origins" >&2
+fi
+
+# ---- Ops Agent, metrics only ------------------------------------------------
+# Host and process memory for the memory alerts. The config turns the logging
+# receivers off (no syslog collection: it would consume the Logging free
+# tier). Non-fatal: if the install fails the worker's own heartbeat still
+# reports RSS. The install script is Google's, from dl.google.com, pinned to
+# agent major version 2.
+install -d -m 0755 /etc/google-cloud-ops-agent
+cat > /etc/google-cloud-ops-agent/config.yaml << 'EOF_OPS_AGENT'
+${ops_agent_config}
+EOF_OPS_AGENT
+# The package ships /etc/google-cloud-ops-agent/config.yaml as a conffile and we
+# pre-write it above, so dpkg would stop at an interactive conffile prompt
+# (Y/I/N/O/D/Z) and fail the install. Keep our file (--force-confold) and never
+# prompt. The apt.conf.d drop-in covers Google's repo script, which calls
+# apt-get itself. Rewritten on every boot, so idempotent.
+cat > /etc/apt/apt.conf.d/51context-noninteractive << 'EOF_APT_NONINT'
+Dpkg::Options {
+  "--force-confdef";
+  "--force-confold";
+};
+EOF_APT_NONINT
+if ! dpkg -s google-cloud-ops-agent 2>/dev/null | grep '^Status: install ok installed' >/dev/null; then
+  # An earlier failed install leaves the package half-configured: finish it
+  # without prompting before trying a fresh install.
+  dpkg --configure -a --force-confdef --force-confold >/dev/null 2>&1 || true
+  tmp=$(mktemp -d)
+  if curl -fsS --max-time 60 -o "$tmp/add-ops-agent-repo.sh" \
+       https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh &&
+     DEBIAN_FRONTEND=noninteractive bash "$tmp/add-ops-agent-repo.sh" --also-install --version=2.*.*; then
+    echo "ops agent installed"
+  else
+    echo "WARNING: Ops Agent is not installed; only the worker heartbeat reports memory" >&2
+  fi
+  rm -rf "$tmp"
+else
+  systemctl restart google-cloud-ops-agent || echo "WARNING: Ops Agent restart failed" >&2
+fi
+
+# ---- listeners (SA-438) -----------------------------------------------------
+# The VM has a public IP (ingress is deny-all except IAP to tcp:22), so the
+# listener allow-list is a second line of defence. Only sshd (22) and the Ops
+# Agent's own health and metrics ports (20201 otelopscol, 20202 fluent-bit)
+# may listen on a non-loopback address; everything else must be loopback.
+# Debian's systemd-resolved answers LLMNR on 0.0.0.0:5355 and may do mDNS:
+# turn both off. Rewritten on every boot, so idempotent.
+install -d -m 0755 /etc/systemd/resolved.conf.d
+cat > /etc/systemd/resolved.conf.d/90-context-no-llmnr.conf << 'EOF_RESOLVED'
+[Resolve]
+LLMNR=no
+MulticastDNS=no
+EOF_RESOLVED
+chmod 0644 /etc/systemd/resolved.conf.d/90-context-no-llmnr.conf
+systemctl restart systemd-resolved || echo "WARNING: systemd-resolved restart failed" >&2
+
+LISTEN_ALLOW="22 20201 20202"
+# Reads `ss -ltnH` on stdin; prints each non-loopback listener whose port is
+# not in LISTEN_ALLOW.
+unexpected_listeners() {
+  awk -v allow=" $LISTEN_ALLOW " '
+    {
+      addr = $4
+      port = addr; sub(/.*:/, "", port)
+      host = addr; sub(/:[0-9]+$/, "", host)
+      if (host ~ /^127\./ || host == "[::1]" || host == "::1") next
+      if (index(allow, " " port " ") > 0) next
+      print addr
+    }'
+}
+
+# ---- install the release and start the units --------------------------------
+# context-update exits 3 when no release is published yet (not an error), and 1
+# when verification failed (the running version, if any, is left alone).
+rc=0
+systemctl start context-update.service || rc=$?
+if [[ "$rc" -ne 0 ]]; then
+  echo "WARNING: context-update failed (exit $rc); see journalctl -u context-update" >&2
+fi
+systemctl start context-update.timer
+if [[ -x /opt/context/current/context ]]; then
+  systemctl start context-worker.service || \
+    echo "WARNING: context-worker did not start; see journalctl -u context-worker" >&2
+fi
+# Checked last, after the Ops Agent has started.
+bad=$( (ss -ltnH || true) | unexpected_listeners | sort -u | tr '\n' ' ')
+if [[ -n "$bad" ]]; then
+  echo "WARNING: unexpected non-loopback listeners: $bad" >&2
+fi
+echo "startup done"

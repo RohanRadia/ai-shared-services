@@ -1,0 +1,22 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_secret_manager_secret_iam_member.migrate_accessor[\"migrator_db\"]",
+   "type": "google_secret_manager_secret_iam_member",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "role": "r"
+    },
+    "after": {
+     "role": "r"
+    },
+    "after_unknown": {}
+   },
+   "previous_address": "google_secret_manager_secret_iam_member.accessor[\"migrator_db\"]"
+  }
+ ]
+}

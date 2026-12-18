@@ -1,0 +1,20 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_compute_subnetwork_iam_member.serverless_network",
+   "type": "google_compute_subnetwork_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/compute.networkUser",
+     "member": "serviceAccount:service-111@serverless-robot-prod.iam.gserviceaccount.com"
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

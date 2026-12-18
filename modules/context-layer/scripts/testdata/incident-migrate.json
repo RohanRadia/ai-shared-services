@@ -1,0 +1,104 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_secret_manager_secret.icloud_smtp_app_password",
+   "type": "google_secret_manager_secret",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_secret_manager_secret_iam_member.accessor[\"bridge_icloud_smtp_pass\"]",
+   "type": "google_secret_manager_secret_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/secretmanager.secretAccessor",
+     "member": "serviceAccount:context-bridge@p.iam.gserviceaccount.com"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_job.migrate[0]",
+   "type": "google_cloud_run_v2_job",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after_unknown": {
+     "generation": true,
+     "update_time": true,
+     "latest_created_execution": true
+    }
+   }
+  }
+ ]
+}

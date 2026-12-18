@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: context
+      POSTGRES_PASSWORD: context
+      POSTGRES_DB: context
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U context -d context"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  devimap:
+    build: .
+    command: ["devimap", "--addr", ":1143"]
+    ports:
+      - "1143:1143"
+
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://context:context@postgres:5432/context?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ingest:
+    build: .
+    command: ["ingest", "--source", "email", "--loop", "--interval", "30s"]
+    # Shares the fixture's network namespace so the IMAP host is 127.0.0.1:
+    # IMAP_ALLOW_PLAINTEXT is honoured for loopback only.
+    network_mode: "service:devimap"
+    environment:
+      DATABASE_URL: postgres://context_writer:context_writer@postgres:5432/context?sslmode=disable
+      IMAP_HOST: 127.0.0.1
+      IMAP_PORT: "1143"
+      IMAP_TLS: "false"
+      # Dev fixture only: the fake server has no TLS. Never set this elsewhere.
+      IMAP_ALLOW_PLAINTEXT: "true"
+      IMAP_USERNAME: owner@local
+      IMAP_PASSWORD: localdev
+      IMAP_MAILBOXES: INBOX
+      OWNER_EMAILS: owner@example.com
+      EMBEDDER: hash
+      LOG_FORMAT: text
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      devimap:
+        condition: service_started
+
+  process:
+    build: .
+    command: ["process", "--loop", "--interval", "10s"]
+    environment:
+      DATABASE_URL: postgres://context_processor:context_processor@postgres:5432/context?sslmode=disable
+      EMBEDDER: hash
+      OWNER_EMAILS: owner@example.com
+      LOG_FORMAT: text
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  mcp:
+    build: .
+    command: ["mcp"]
+    environment:
+      DATABASE_URL: postgres://context_mcp:context_mcp@postgres:5432/context?sslmode=disable
+      MCP_ADDR: ":8080"
+      MCP_AUTH_TOKEN: local-dev-token
+      EMBEDDER: hash
+      LOG_FORMAT: text
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

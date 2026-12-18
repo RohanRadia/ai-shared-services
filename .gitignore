@@ -1,0 +1,45 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.mcp-token*
+*.pem
+*.key
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.json
+terraform.tfvars
+*.auto.tfvars
+crash.log
+override.tf
+override.tf.json
+
+# Task Manager runtime config & state (copy from *.example.json)
+config.json
+skip_list.json
+gate_state.json
+surfaced_chasers.json
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Go / build outputs
+bin/
+dist/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

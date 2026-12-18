@@ -1,0 +1,14 @@
+# Polls the metadata server once a minute. Reading metadata is local and
+# free; the artefact is downloaded only when the version or SHA-256 changed,
+# so a rollback (a metadata change to the previous version) lands within about
+# two minutes.
+[Unit]
+Description=ai-context-layer release poll
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

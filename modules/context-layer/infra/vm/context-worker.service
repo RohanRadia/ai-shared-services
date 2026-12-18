@@ -1,0 +1,79 @@
+# context-worker: the default (and only) worker unit. One process, one user.
+# Rendered into the VM by startup.sh.tftpl (templatefile) and parsed by
+# internal/fit. This is the stable interface later briefs build on.
+#
+# - User context-worker is a fixed system user (uid 65532), NOT DynamicUser:
+#   the session disk needs a stable owner across reboots and re-creates.
+# - It holds the WhatsApp session disk and, as briefs land, the iCloud and
+#   database roles. Credentials are read from Secret Manager with Application
+#   Default Credentials at process start and kept in memory only. There is no
+#   EnvironmentFile= and no Environment= that carries a secret, URL or token.
+# - `context worker --only=whatsapp|sync` exists as an optional split; it is
+#   not deployed by default (docs/DECISIONS.md, docs/RUNBOOK.md).
+# - Memory plan for an e2-micro (1 GiB, no swap): docs/RUNBOOK.md "Memory
+#   budget". MemoryHigh throttles, MemoryMax stops the unit.
+[Unit]
+Description=ai-context-layer worker
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/context/current/context
+RequiresMountsFor=/var/lib/context-bridge
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=context-worker
+Group=context-worker
+# Release and enable are separate: the unit runs only while the VM metadata
+# attribute context-worker-enabled is "true" (var.worker_enabled, default false).
+ExecCondition=/bin/sh -c '[ "$(/usr/bin/curl -fsS -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/attributes/context-worker-enabled)" = true ]'
+ExecStart=/opt/context/current/context worker
+Restart=on-failure
+RestartSec=10
+UMask=0077
+# Non-secret settings only. Credentials come from Secret Manager at start.
+Environment=LOG_FORMAT=json
+Environment=WORKER_SECRETS=secretmanager
+Environment=WHATSAPP_SESSION_DIR=/var/lib/context-bridge/whatsapp
+Environment=WORKER_DB_MAX_CONNS=2
+Environment=GOMEMLIMIT=450MiB
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=context-worker
+# filesystem
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/context-bridge
+ProtectProc=invisible
+ProcSubset=pid
+# privileges
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictNamespaces=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# resources
+MemoryHigh=550M
+MemoryMax=650M
+TasksMax=256
+LimitNOFILE=4096
+OOMPolicy=stop
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,103 @@
+{
+  "name": "Personal Task Manager",
+  "ownerName": "Your Name",
+  "ownerNames": ["Your Name"],
+  "timezone": "Europe/London",
+  "spreadsheetId": "YOUR_SPREADSHEET_ID",
+  "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit",
+  "stateBackupDir": "",
+  "tabs": {
+    "tracker": {
+      "title": "Task and Chaser Tracker",
+      "gid": 0,
+      "columns": {
+        "A": "Task ID",
+        "B": "Bucket / Status",
+        "C": "Order",
+        "D": "Priority",
+        "E": "Done?",
+        "F": "Task Title",
+        "G": "Sub-Tasks",
+        "H": "Workstream / Area",
+        "I": "Waiting On / Blocked By",
+        "J": "Check-In / Chaser Date",
+        "K": "Target Completion Date",
+        "L": "Source ID",
+        "M": "Notes & Context Log",
+        "N": "AI Proposal Snapshot"
+      },
+      "statuses": ["SUGGESTED", "TO_DO", "WAITING", "BLOCKED", "DONE", "DISMISSED", "ARCHIVED"],
+      "priorities": ["LOW", "MEDIUM", "HIGH", "URGENT"],
+      "snapshotFields": [
+        "status",
+        "order",
+        "priority",
+        "done",
+        "title",
+        "sub_tasks",
+        "workstream",
+        "waiting_on",
+        "chaser_date",
+        "target_date",
+        "last_agent_ts"
+      ]
+    },
+    "templates": {
+      "title": "Recurring Task Templates",
+      "gid": 0
+    },
+    "changeLog": {
+      "title": "Daily Change Log",
+      "gid": 0
+    },
+    "runState": {
+      "title": "Run State",
+      "gid": 0
+    }
+  },
+  "calendars": [
+    {
+      "name": "Personal",
+      "role": "Primary personal calendar"
+    },
+    {
+      "name": "Shared",
+      "role": "Optional shared or family calendar"
+    }
+  ],
+  "calendarWrites": {
+    "method": "Native calendar connector or device calendar tool (optional)",
+    "constraint": "Only create or edit events when the owner explicitly approves and the write tool is reachable. Never invent a write if offline.",
+    "contextLayer": "read-only. The context layer can search and list calendar events but cannot create or edit them."
+  },
+  "contextLayer": {
+    "mcpBaseUrl": "https://context-mcp-example.run.app",
+    "mcpEndpoint": "https://context-mcp-example.run.app/mcp",
+    "readyz": "https://context-mcp-example.run.app/readyz",
+    "protocol": "MCP Streamable HTTP, stateless JSON, protocolVersion 2025-03-26",
+    "tokenFile": "~/.mcp-token-read",
+    "drafterTokenFile": "~/.mcp-token-drafter",
+    "authHeader": "Authorization: Bearer <token from tokenFile, trimmed. Never log or print the token.>",
+    "tools": [
+      "search",
+      "get_thread",
+      "list_recent",
+      "get_document",
+      "resolve_person",
+      "list_tasks",
+      "create_task",
+      "update_task",
+      "source_health",
+      "changes_since",
+      "sent_check"
+    ],
+    "systemOfRecord": "The Google Sheet is the system of record for this task manager. Do not use the context layer list_tasks, create_task, or update_task tools for these personal tasks."
+  },
+  "schedules": {
+    "delta": "Hourly 08:00-22:00 in configured timezone (behind delta_gate.sh)",
+    "brief": "08:00 in configured timezone",
+    "nightly": "00:00 in configured timezone",
+    "checkin": "Optional periodic inactivity check-in",
+    "monthlyAudit": "First Monday of each month"
+  }
+}

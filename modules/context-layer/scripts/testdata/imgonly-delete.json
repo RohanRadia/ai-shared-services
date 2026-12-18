@@ -1,0 +1,19 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_cloud_run_v2_job.migrate[0]",
+   "type": "google_cloud_run_v2_job",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "name": "x"
+    },
+    "after": {},
+    "after_unknown": {}
+   }
+  }
+ ]
+}

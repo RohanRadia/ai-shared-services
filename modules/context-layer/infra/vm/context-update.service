@@ -1,0 +1,29 @@
+# context-update: installs the release named in the instance's context-release
+# metadata, after verifying its SHA-256. Runs as root, oneshot, from the timer.
+# A failed verification leaves the running version alone (exit 1, and the log
+# line release_verify_failed). Exit 3 means nothing is published yet.
+[Unit]
+Description=ai-context-layer release updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/context-update
+SuccessExitStatus=3
+TimeoutStartSec=180
+UMask=0022
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=context-update
+ProtectSystem=strict
+ReadWritePaths=/opt/context
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+MemoryMax=96M

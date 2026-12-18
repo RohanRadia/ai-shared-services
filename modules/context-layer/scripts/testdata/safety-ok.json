@@ -1,0 +1,257 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_monitoring_alert_policy.secret_access",
+   "type": "google_monitoring_alert_policy",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_secret_manager_secret.database_url",
+   "type": "google_secret_manager_secret",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_storage_bucket.billing_cap_src[0]",
+   "type": "google_storage_bucket",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_project_iam_audit_config.iam",
+   "type": "google_project_iam_audit_config",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_service_iam_member.mcp_public",
+   "type": "google_cloud_run_v2_service_iam_member",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/run.invoker",
+     "member": "allUsers"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_service.mcp[0]",
+   "type": "google_cloud_run_v2_service",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_secret_manager_secret_version.database_url",
+   "type": "google_secret_manager_secret_version",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_storage_bucket_object.billing_cap_src[0]",
+   "type": "google_storage_bucket_object",
+   "change": {
+    "actions": [
+     "create",
+     "delete"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_project_iam_member.sql_client[\"context-mcp@example-gcp-project.iam.gserviceaccount.com\"]",
+   "type": "google_project_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/cloudsql.client",
+     "member": "serviceAccount:context-mcp@example-gcp-project.iam.gserviceaccount.com"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_compute_subnetwork_iam_member.serverless_network",
+   "type": "google_compute_subnetwork_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/compute.networkUser",
+     "member": "serviceAccount:service-123456789012@serverless-robot-prod.iam.gserviceaccount.com"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_compute_instance_iam_member.operator_os_login[\"user:owner-alerts@example.com\"]",
+   "type": "google_compute_instance_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/compute.osLogin",
+     "member": "user:owner-alerts@example.com"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_project_iam_member.billing_cap_scheduler[0]",
+   "type": "google_project_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {
+     "role": true,
+     "member": true
+    }
+   }
+  },
+  {
+   "address": "google_secret_manager_secret_iam_member.notes_token_reader",
+   "type": "google_secret_manager_secret_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/secretmanager.secretAccessor"
+    },
+    "after_unknown": {
+     "member": true
+    }
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "data.google_project.current",
+      "mode": "data",
+      "type": "google_project",
+      "name": "current",
+      "values": {
+       "number": "123456789012",
+       "project_id": "example-gcp-project"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "google_project_iam_member.billing_cap_scheduler",
+     "mode": "managed",
+     "type": "google_project_iam_member",
+     "name": "billing_cap_scheduler",
+     "expressions": {
+      "role": {
+       "references": [
+        "google_project_iam_custom_role.billing_cap_scheduler[0].id",
+        "google_project_iam_custom_role.billing_cap_scheduler[0]",
+        "google_project_iam_custom_role.billing_cap_scheduler"
+       ]
+      },
+      "member": {
+       "references": [
+        "google_service_account.billing_cap[0].email",
+        "google_service_account.billing_cap[0]",
+        "google_service_account.billing_cap"
+       ]
+      }
+     }
+    },
+    {
+     "address": "google_secret_manager_secret_iam_member.notes_token_reader",
+     "mode": "managed",
+     "type": "google_secret_manager_secret_iam_member",
+     "name": "notes_token_reader",
+     "expressions": {
+      "member": {
+       "references": [
+        "google_service_account.bridge.email",
+        "google_service_account.bridge"
+       ]
+      }
+     }
+    },
+    {
+     "address": "google_secret_manager_secret_iam_member.accessor",
+     "mode": "managed",
+     "type": "google_secret_manager_secret_iam_member",
+     "name": "accessor",
+     "expressions": {
+      "member": {
+       "references": [
+        "each.value.member",
+        "each.value"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

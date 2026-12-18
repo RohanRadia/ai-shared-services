@@ -1,0 +1,42 @@
+# Ops Agent, metrics only. Written to /etc/google-cloud-ops-agent/config.yaml
+# by startup.sh.tftpl. It collects host and process memory (the guest-memory
+# metric Compute Engine does not give for free) and nothing else.
+#
+# Logging receivers are OFF. The built-in default pipeline would collect
+# syslog and journald and eat the 50 GiB Logging free tier; an empty receiver
+# list disables it. The worker's 5-minute heartbeat is written to the systemd
+# journal only; it does NOT reach Cloud Logging (the journal is not collected).
+# The source_health table is the heartbeat of record.
+#
+# Metrics volume: agent.googleapis.com metrics are free for the first 150 MiB
+# per billing account per month. The exclusions keep one VM near 5-25 MiB.
+# (An estimate: check Billing > Reports after the first month.)
+logging:
+  service:
+    pipelines:
+      default_pipeline:
+        receivers: []
+metrics:
+  receivers:
+    hostmetrics:
+      type: hostmetrics
+      collection_interval: 60s
+  processors:
+    keep_memory_only:
+      type: exclude_metrics
+      metrics_pattern:
+        - agent.googleapis.com/cpu/*
+        - agent.googleapis.com/disk/*
+        - agent.googleapis.com/interface/*
+        - agent.googleapis.com/network/*
+        - agent.googleapis.com/swap/*
+        - agent.googleapis.com/pagefile/*
+        - agent.googleapis.com/processes/cpu_time
+        - agent.googleapis.com/processes/disk/*
+        - agent.googleapis.com/processes/fork_count
+        - agent.googleapis.com/processes/count_by_state
+  service:
+    pipelines:
+      default_pipeline:
+        receivers: [hostmetrics]
+        processors: [keep_memory_only]

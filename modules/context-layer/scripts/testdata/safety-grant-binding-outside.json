@@ -1,0 +1,42 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_project_iam_binding.x",
+   "type": "google_project_iam_binding",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/viewer",
+     "members": [
+      "serviceAccount:context-deployer@example-gcp-project.iam.gserviceaccount.com",
+      "group:team@example.com"
+     ]
+    },
+    "after_unknown": {}
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "data.google_project.current",
+      "mode": "data",
+      "type": "google_project",
+      "name": "current",
+      "values": {
+       "number": "123456789012",
+       "project_id": "example-gcp-project"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

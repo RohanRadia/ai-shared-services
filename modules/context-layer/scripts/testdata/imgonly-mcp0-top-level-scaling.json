@@ -1,0 +1,64 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "google_cloud_run_v2_service.mcp[0]",
+      "type": "google_cloud_run_v2_service",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "name": "context-mcp",
+          "template": [
+            {
+              "containers": [
+                {
+                  "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "args": [
+                    "mcp"
+                  ]
+                }
+              ],
+              "scaling": [
+                {
+                  "max_instance_count": 2,
+                  "min_instance_count": 0
+                }
+              ]
+            }
+          ],
+          "scaling": [
+            {
+              "manual_instance_count": 0,
+              "min_instance_count": 0,
+              "scaling_mode": ""
+            }
+          ]
+        },
+        "after": {
+          "name": "context-mcp",
+          "template": [
+            {
+              "containers": [
+                {
+                  "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "args": [
+                    "mcp"
+                  ]
+                }
+              ],
+              "scaling": [
+                {
+                  "max_instance_count": 2,
+                  "min_instance_count": 0
+                }
+              ]
+            }
+          ],
+          "scaling": []
+        }
+      }
+    }
+  ]
+}

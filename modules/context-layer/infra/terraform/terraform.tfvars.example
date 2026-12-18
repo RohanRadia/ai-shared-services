@@ -1,0 +1,37 @@
+# Copy this file to terraform.tfvars (kept out of git) and replace the
+# placeholders with values for your own GCP project.
+
+project_id         = "example-gcp-project"
+region             = "europe-west2"
+zone               = "europe-west2-a"
+billing_account_id = "000000-000000-000000"
+
+# Owner email used for identity resolution and critical security alerts.
+owner_emails         = "owner@example.com"
+alert_email_critical = "owner@example.com"
+alert_email          = "owner-alerts@example.com"
+
+# Optional: IAM users allowed to SSH to the worker VM over IAP with OS Login.
+# operator_members = ["user:owner@example.com"]
+
+# Optional (Module 2 - Email): set to your outbound email address when using
+# email drafts/dispatch; leave empty for WhatsApp-only deployments.
+# send_from_address = "owner@example.com"
+
+# Optional (Option R post-send notices): leave empty unless enabling notices.
+# approval_notice_to            = "owner-alerts@example.com"
+# approval_notice_from          = "owner@example.com"
+# approval_notice_smtp_username = "owner@example.com"
+
+# Required: container image built and pushed to Artifact Registry.
+# On a brand-new project, create the Artifact Registry repositories first via a
+# targeted apply before building/pushing:
+#   terraform apply -var-file=terraform.tfvars \
+#     -target=google_artifact_registry_repository.repo \
+#     -target=google_artifact_registry_repository.releases
+container_image = "europe-west2-docker.pkg.dev/example-gcp-project/context-layer/context:latest"
+
+# Set to true for the FIRST apply + migrate run on a brand-new database so
+# 002_roles.sql can bootstrap Postgres roles via DATABASE_URL_BOOTSTRAP.
+# Flip back to false and re-apply after the initial migration completes.
+migrate_bootstrap_enabled = true

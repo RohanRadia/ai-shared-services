@@ -1,0 +1,45 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_project_iam_custom_role.vertex_predict",
+   "type": "google_project_iam_custom_role",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "permissions": [
+      "aiplatform.endpoints.predict"
+     ]
+    },
+    "after": {
+     "permissions": [
+      "aiplatform.endpoints.predict",
+      "aiplatform.endpoints.create"
+     ]
+    },
+    "after_unknown": {}
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "data.google_project.current",
+      "mode": "data",
+      "type": "google_project",
+      "name": "current",
+      "values": {
+       "number": "123456789012",
+       "project_id": "example-gcp-project"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

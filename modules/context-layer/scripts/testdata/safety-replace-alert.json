@@ -1,0 +1,37 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_monitoring_alert_policy.secret_access",
+   "type": "google_monitoring_alert_policy",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {}
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "data.google_project.current",
+      "mode": "data",
+      "type": "google_project",
+      "name": "current",
+      "values": {
+       "number": "123456789012",
+       "project_id": "example-gcp-project"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

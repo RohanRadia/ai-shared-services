@@ -1,0 +1,5 @@
+{"resource_changes":[
+ {"address":"google_cloud_scheduler_job.housekeeping_observe","type":"google_cloud_scheduler_job","change":{"actions":["update"],"before":{"paused":false},"after":{"paused":false}}},
+ {"address":"google_cloud_scheduler_job.housekeeping_retain","type":"google_cloud_scheduler_job","change":{"actions":["no-op"],"before":{"paused":false},"after":{"paused":false}}},
+ {"address":"google_compute_instance.worker","type":"google_compute_instance","change":{"actions":["update"],"before":{},"after":{"paused":true}}}
+]}

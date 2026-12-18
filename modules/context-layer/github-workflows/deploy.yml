@@ -1,0 +1,144 @@
+name: Deploy
+
+# SA-20261124-192 (M1): dispatch only. A merge to main never deploys; the owner
+# starts a deploy from the Actions UI on main. The WIF provider also refuses
+# any other event, ref or workflow file (infra/bootstrap/main.tf, H1).
+on:
+  workflow_dispatch:
+    inputs:
+      override_spend_cap:
+        description: "Deploy even though the worker VM is stopped (spend-cap kill switch tripped). Starting it again is a separate, human decision."
+        type: boolean
+        default: false
+      approved_plan_name:
+        description: "Approved-plan mode: name of a saved plan (<name>.tfplan) in gs://<state bucket>/approved-plans/. Needs approved_plan_sha256. Applies only that file; no build, migrate or worker release."
+        type: string
+        default: ""
+      approved_plan_sha256:
+        description: "SHA-256 (64 lowercase hex) of that exact .tfplan file, from sha256sum."
+        type: string
+        default: ""
+      activate_worker_release_version:
+        description: "Activate the worker release only if it equals the version this run computes (UTC date-SHA7, e.g. 20261130-abc1234). Empty: the binary is uploaded, not activated."
+        type: string
+        default: ""
+
+# L1: nothing at workflow level beyond read; only the deploy job can mint an
+# OIDC token.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: context
+          POSTGRES_PASSWORD: context
+          POSTGRES_DB: context
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U context -d context"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+      - name: Lint
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://context:context@127.0.0.1:5432/context?sslmode=disable
+        run: go test -p 1 -count=1 ./...
+
+  deploy:
+    needs: test
+    # Only main can release. environment: production is a label only: on GitHub
+    # Free with a private repo it has no reviewers or branch policy (SA-RPT-20261124-19).
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.14.3"
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
+      # First step after authentication: a stopped VM means the kill switch has
+      # tripped. An apply must not undo that quietly.
+      - name: Spend-cap pre-check
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_ZONE: ${{ vars.GCP_ZONE != '' && vars.GCP_ZONE || 'europe-west2-a' }}
+          GCP_REGION: ${{ vars.GCP_REGION != '' && vars.GCP_REGION || 'europe-west2' }}
+          OVERRIDE_SPEND_CAP: ${{ inputs.override_spend_cap }}
+        run: |
+          status="$(gcloud compute instances describe context-bridge --zone "${GCP_ZONE}" \
+            --project "${GCP_PROJECT_ID}" --format='value(status)' 2>/dev/null || true)"
+          echo "context-bridge status: ${status:-absent}"
+          case "${status}" in
+            TERMINATED|STOPPING|STOPPED)
+              if [[ "${OVERRIDE_SPEND_CAP}" != "true" ]]; then
+                echo "::error::context-bridge is ${status}. The spend-cap kill switch may have tripped. Re-run with override_spend_cap=true to deploy anyway."
+                exit 1
+              fi
+              echo "::warning::override_spend_cap=true: deploying with the VM ${status}."
+              ;;
+          esac
+          # A trip also removes the public invoker from context-mcp. A routine
+          # apply would put it back, so that needs the same override.
+          if gcloud run services describe context-mcp --region "${GCP_REGION}" --project "${GCP_PROJECT_ID}" >/dev/null 2>&1; then
+            if ! gcloud run services get-iam-policy context-mcp --region "${GCP_REGION}" --project "${GCP_PROJECT_ID}" \
+              --format='value(bindings.members)' 2>/dev/null | grep -q allUsers; then
+              if [[ "${OVERRIDE_SPEND_CAP}" != "true" ]]; then
+                echo "::error::context-mcp has no public invoker. The kill switch may have tripped. Re-run with override_spend_cap=true to deploy anyway."
+                exit 1
+              fi
+              echo "::warning::override_spend_cap=true: deploying with MCP offline; apply will restore the invoker."
+            fi
+          fi
+      - name: Deploy
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION != '' && vars.GCP_REGION || 'europe-west2' }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          APPROVED_PLAN_NAME: ${{ inputs.approved_plan_name }}
+          APPROVED_PLAN_SHA256: ${{ inputs.approved_plan_sha256 }}
+          ACTIVATE_WORKER_RELEASE_VERSION: ${{ inputs.activate_worker_release_version }}
+          MANAGE_BILLING_CAP: ${{ vars.MANAGE_BILLING_CAP != '' && vars.MANAGE_BILLING_CAP || 'false' }}
+          BILLING_CAP_ACTION: ${{ vars.BILLING_CAP_ACTION != '' && vars.BILLING_CAP_ACTION || 'stop_spend' }}
+          BILLING_CAP_DRY_RUN: ${{ vars.BILLING_CAP_DRY_RUN != '' && vars.BILLING_CAP_DRY_RUN || 'false' }}
+          PLAN_SAFETY_OWNER: ${{ vars.PLAN_SAFETY_OWNER }}
+          # Optional feature gates (worker_enabled, dav_enabled, notes_enabled,
+          # imap_mailboxes, approval_service_enabled, etc.) stay at their safe
+          # Terraform defaults here. Configure them for your deployment via your
+          # own reviewed approved plan or tfvars — never hardcode production
+          # overrides from another deployment.
+        run: bash scripts/deploy.sh

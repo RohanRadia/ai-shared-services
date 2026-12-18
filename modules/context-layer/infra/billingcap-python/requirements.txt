@@ -1,0 +1,2 @@
+google-cloud-billing==1.16.1
+functions-framework==3.9.2

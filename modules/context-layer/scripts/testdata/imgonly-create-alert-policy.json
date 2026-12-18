@@ -1,0 +1,19 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_monitoring_alert_policy.x",
+   "type": "google_monitoring_alert_policy",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

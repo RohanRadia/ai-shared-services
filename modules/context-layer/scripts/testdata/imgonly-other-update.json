@@ -1,0 +1,23 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_secret_manager_secret.x",
+   "type": "google_secret_manager_secret",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "labels": {}
+    },
+    "after": {
+     "labels": {
+      "a": "b"
+     }
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,328 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_compute_firewall.egress_apple_smtp",
+   "type": "google_compute_firewall",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_secret_manager_secret.database_url_owner",
+   "type": "google_secret_manager_secret",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_logging_metric.send_audit_chain_broken",
+   "type": "google_logging_metric",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_logging_metric.housekeeping_observe_ran",
+   "type": "google_logging_metric",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_logging_project_bucket_config.send_audit_tip",
+   "type": "google_logging_project_bucket_config",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_logging_project_sink.send_audit_tip",
+   "type": "google_logging_project_sink",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_monitoring_alert_policy.send_audit_chain_broken",
+   "type": "google_monitoring_alert_policy",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_job.housekeeping_observe",
+   "type": "google_cloud_run_v2_job",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after_unknown": {
+     "generation": true,
+     "update_time": true,
+     "latest_created_execution": true
+    }
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_job.housekeeping_retain",
+   "type": "google_cloud_run_v2_job",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after": {
+     "name": "j",
+     "template": [
+      {
+       "template": [
+        {
+         "service_account": "x@p.iam.gserviceaccount.com",
+         "containers": [
+          {
+           "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+           "args": [
+            "x"
+           ],
+           "env": [
+            {
+             "name": "A",
+             "value": "1",
+             "value_source": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "generation": "1"
+    },
+    "after_unknown": {
+     "generation": true,
+     "update_time": true,
+     "latest_created_execution": true
+    }
+   }
+  },
+  {
+   "address": "google_cloud_run_v2_service.mcp",
+   "type": "google_cloud_run_v2_service",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "context-mcp",
+     "etag": "e1",
+     "generation": "3",
+     "template": [
+      {
+       "service_account": "context-mcp@p.iam.gserviceaccount.com",
+       "containers": [
+        {
+         "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "args": [
+          "x"
+         ],
+         "env": [
+          {
+           "name": "A",
+           "value": "1",
+           "value_source": []
+          }
+         ]
+        }
+       ],
+       "scaling": [
+        {
+         "max_instance_count": 2,
+         "min_instance_count": 0,
+         "manual_instance_count": 0
+        }
+       ]
+      }
+     ]
+    },
+    "after": {
+     "name": "context-mcp",
+     "etag": "e1",
+     "generation": "3",
+     "template": [
+      {
+       "service_account": "context-mcp@p.iam.gserviceaccount.com",
+       "containers": [
+        {
+         "image": "europe-west2-docker.pkg.dev/p/context-layer/context@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+         "args": [
+          "x"
+         ],
+         "env": [
+          {
+           "name": "A",
+           "value": "1",
+           "value_source": []
+          },
+          {
+           "name": "SEND_FROM_ADDRESS",
+           "value": "x@example.com",
+           "value_source": []
+          }
+         ]
+        }
+       ],
+       "scaling": [
+        {
+         "max_instance_count": 2,
+         "min_instance_count": null,
+         "manual_instance_count": null
+        }
+       ]
+      }
+     ]
+    },
+    "after_unknown": {
+     "etag": true,
+     "generation": true,
+     "update_time": true,
+     "latest_ready_revision": true,
+     "conditions": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "resource_changes": [
+  {
+   "address": "google_cloud_scheduler_job.housekeeping_observe",
+   "type": "google_cloud_scheduler_job",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": {
+     "paused": false
+    },
+    "after": {
+     "paused": false
+    }
+   }
+  }
+ ]
+}

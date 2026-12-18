@@ -1,0 +1,17 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_compute_instance.bridge",
+   "type": "google_compute_instance",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {},
+    "after": null,
+    "after_unknown": {}
+   }
+  }
+ ]
+}

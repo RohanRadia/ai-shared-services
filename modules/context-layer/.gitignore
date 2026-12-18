@@ -1,0 +1,42 @@
+# Local env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+*-sa.json
+
+# Go
+bin/
+dist/
+coverage.out
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# WhatsApp session (never commit a paired device)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+
+*.tfplan
+*.tfplan.json
+infra/terraform/.billing-cap-source.zip
+
+# Locally built binary
+/context

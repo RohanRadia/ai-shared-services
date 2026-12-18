@@ -1,0 +1,10 @@
+.git
+.github
+infra
+docs
+*.md
+.env
+.terraform
+**/*_test.go
+**/testdata
+gha-creds-*.json

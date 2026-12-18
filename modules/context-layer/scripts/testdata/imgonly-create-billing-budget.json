@@ -1,0 +1,19 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_billing_budget.x",
+   "type": "google_billing_budget",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "x"
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

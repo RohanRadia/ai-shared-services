@@ -1,0 +1,23 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_sql_database_instance.main",
+   "type": "google_sql_database_instance",
+   "change": {
+    "actions": ["create"],
+    "before": null,
+    "after": {
+     "settings": [
+      {
+       "database_flags": [
+        {"name": "cloudsql.iam_authentication", "value": "on"}
+       ]
+      }
+     ]
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

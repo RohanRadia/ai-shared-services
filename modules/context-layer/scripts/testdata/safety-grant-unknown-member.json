@@ -1,0 +1,96 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_secret_manager_secret_iam_member.accessor[\"k\"]",
+   "type": "google_secret_manager_secret_iam_member",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "role": "roles/secretmanager.secretAccessor"
+    },
+    "after_unknown": {
+     "member": true
+    }
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "data.google_project.current",
+      "mode": "data",
+      "type": "google_project",
+      "name": "current",
+      "values": {
+       "number": "123456789012",
+       "project_id": "example-gcp-project"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "google_project_iam_member.billing_cap_scheduler",
+     "mode": "managed",
+     "type": "google_project_iam_member",
+     "name": "billing_cap_scheduler",
+     "expressions": {
+      "role": {
+       "references": [
+        "google_project_iam_custom_role.billing_cap_scheduler[0].id",
+        "google_project_iam_custom_role.billing_cap_scheduler[0]",
+        "google_project_iam_custom_role.billing_cap_scheduler"
+       ]
+      },
+      "member": {
+       "references": [
+        "google_service_account.billing_cap[0].email",
+        "google_service_account.billing_cap[0]",
+        "google_service_account.billing_cap"
+       ]
+      }
+     }
+    },
+    {
+     "address": "google_secret_manager_secret_iam_member.notes_token_reader",
+     "mode": "managed",
+     "type": "google_secret_manager_secret_iam_member",
+     "name": "notes_token_reader",
+     "expressions": {
+      "member": {
+       "references": [
+        "google_service_account.bridge.email",
+        "google_service_account.bridge"
+       ]
+      }
+     }
+    },
+    {
+     "address": "google_secret_manager_secret_iam_member.accessor",
+     "mode": "managed",
+     "type": "google_secret_manager_secret_iam_member",
+     "name": "accessor",
+     "expressions": {
+      "member": {
+       "references": [
+        "each.value.member",
+        "each.value"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

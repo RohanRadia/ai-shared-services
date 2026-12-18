@@ -1,0 +1,11 @@
+-- VL-02 follow-up: context_migrator needs DELETE on notes_pending so the
+-- SECURITY DEFINER function clear_notes_pending (016) can remove resolved
+-- queue rows.
+--
+-- This is a re-grant, not a new privilege model. 016 already contains the
+-- same GRANT, but a local test database may have recorded 016 in
+-- schema_migrations before that line was added (testutil truncates table
+-- data, not schema_migrations). A new version is required for those
+-- databases to pick up the grant; the statement is idempotent if 016
+-- already applied it.
+GRANT DELETE ON notes_pending TO context_migrator;

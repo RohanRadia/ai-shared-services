@@ -1,0 +1,9 @@
+{
+  "title_substrings": [
+    "Example Announcement Broadcast",
+    "Daily Newsletter Group"
+  ],
+  "thread_ids": {
+    "wa:00000000000000000000000000000001": "Example muted broadcast chat"
+  }
+}
